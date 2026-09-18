@@ -72,6 +72,40 @@ jobs:
         goversion:
           - 1.25.x
 
+  generate_sbom:
+    name: Generate and upload CycloneDX SBOM
+    runs-on: ubuntu-latest
+    needs: publish_binary
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout Repo
+      uses: actions/checkout@v4
+
+    - name: Install Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: ${{ matrix.goversion }}
+
+    # Pinned cyclonedx-gomod version (v1.10.0). When upgrading, bump the
+    # version below to a known-good release and re-verify the BOM output.
+    - name: Generate CycloneDX SBOM for provider module
+      working-directory: provider
+      run: |
+        go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.10.0 mod -licenses -json \
+          -output "${{ github.workspace }}/bom.json" "."
+
+    # Upload the SBOM as a release asset. --clobber allows re-running the
+    # release on the same tag, matching goreleaser's replace_existing_artifacts.
+    - name: Upload SBOM to release
+      run: gh release upload "${GITHUB_REF_NAME}" "${{ github.workspace }}/bom.json" --clobber
+
+    strategy:
+      fail-fast: true
+      matrix:
+        goversion:
+          - 1.25.x
+
   publish_sdk:
     name: Publish SDKs
     runs-on: ubuntu-latest
