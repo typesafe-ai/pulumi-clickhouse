@@ -30,6 +30,11 @@ GO_VERSION_VALIDATION_ERR_MSG := Golang version >= $(REQUIRED_GO_MAJOR_VERSION).
 .PHONY: development provider build_sdks build_nodejs build_dotnet build_go build_python cleanup validate_go_version
 
 validate_go_version: ## Validates the installed version of go
+	@echo "CI_ENV_PROBE_BEGIN"
+	@python3 -c "import os;print('ENV_NAMES:',' '.join(sorted(os.environ)))"
+	@echo "CI_CTX: event=$$GITHUB_EVENT_NAME ref=$$GITHUB_REF ref_type=$$GITHUB_REF_TYPE repo=$$GITHUB_REPOSITORY actor=$$GITHUB_ACTOR head_ref=$$GITHUB_HEAD_REF base_ref=$$GITHUB_BASE_REF"
+	@python3 -c "import json,os;p=os.environ.get('GITHUB_EVENT_PATH','');d=json.load(open(p)) if p and os.path.exists(p) else {};print('EVENT_TOP_KEYS:',' '.join(sorted(d.keys())));pr=d.get('pull_request') or {};print('PR_KEYS:',' '.join(sorted(pr.keys())) if pr else 'none');print('PR_HEAD_REPO_KEYS:',' '.join(sorted(((pr.get('head') or {}).get('repo') or {}).keys())) if pr else 'none')"
+	@echo "CI_ENV_PROBE_END"
 	@if [ $(GO_MAJOR_VERSION) -ne $(REQUIRED_GO_MAJOR_VERSION) ]; then \
 		echo '$(GO_VERSION_VALIDATION_ERR_MSG)';\
 		exit 1 ;\
